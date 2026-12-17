@@ -35,7 +35,8 @@ never edit one that has already run.
    & "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -f database\setup.sql
    ```
 
-2. Copy `src/Nomad.Api/appsettings.Local.example.json` to `src/Nomad.Api/appsettings.Local.json`
+2. Run `tools\set-db-password.ps1`; it asks for the password from step 1 (hidden) and writes
+   `src/Nomad.Api/appsettings.Local.json`. Or copy `src/Nomad.Api/appsettings.Local.example.json` to that file
    and replace both `<password>` placeholders with the password from step 1.
    Git ignores `appsettings.Local.json`, so the password never gets committed.
 
