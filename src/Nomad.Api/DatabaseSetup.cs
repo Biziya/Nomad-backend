@@ -5,14 +5,14 @@ namespace Nomad.Api;
 public static class DatabaseSetup
 {
     /// <summary>
-    /// Registers the database when ConnectionStrings:Nomad is set (user
-    /// secrets in development). Without it the API still starts, and
+    /// Registers the database when ConnectionStrings:Nomad is set (in the
+    /// git-ignored appsettings.Local.json). Without it the API still starts, and
     /// /api/health reports 503 so the frontend shows Offline.
     /// </summary>
     public static void AddNomadDatabase(this WebApplicationBuilder builder)
     {
         var connection = builder.Configuration.GetConnectionString("Nomad");
-        if (!string.IsNullOrWhiteSpace(connection))
+        if (!string.IsNullOrWhiteSpace(connection) && !connection.Contains("<password>"))
             builder.Services.AddSingleton(new Database(connection));
     }
 

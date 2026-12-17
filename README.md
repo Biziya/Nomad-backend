@@ -35,15 +35,14 @@ never edit one that has already run.
    & "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -f database\setup.sql
    ```
 
-2. Store the connection strings in .NET user secrets (outside Git), using the password from step 1:
+2. Copy `src/Nomad.Api/appsettings.Local.example.json` to `src/Nomad.Api/appsettings.Local.json`
+   and replace both `<password>` placeholders with the password from step 1.
+   Git ignores `appsettings.Local.json`, so the password never gets committed.
 
-   ```
-   dotnet user-secrets --project src/Nomad.Api set "ConnectionStrings:Nomad" "Host=localhost;Database=nomad;Username=nomad_app;Password=<password>"
-   dotnet user-secrets --project src/Nomad.Api set "ConnectionStrings:NomadTest" "Host=localhost;Database=nomad_test;Username=nomad_app;Password=<password>"
-   ```
-
-The API creates the tables on first start. Without `ConnectionStrings:Nomad` it still
-starts, logs a warning, and `/api/health` returns 503.
+The API creates the tables on first start. While `ConnectionStrings:Nomad` is unset
+or still says `<password>`, it starts anyway, logs a warning, and `/api/health` returns 503.
+Environment variables (`ConnectionStrings__Nomad`, `ConnectionStrings__NomadTest`) work too
+and win over the file.
 
 ## Run locally
 
@@ -61,7 +60,7 @@ dotnet build Nomad.slnx
 dotnet test Nomad.slnx
 ```
 
-Database tests skip until `ConnectionStrings:NomadTest` is set. They wipe
+Database tests skip until `ConnectionStrings:NomadTest` is set in `appsettings.Local.json`. They wipe
 `nomad_test` and refuse to run against a database whose name doesn't end in `_test`.
 
 ## Endpoints

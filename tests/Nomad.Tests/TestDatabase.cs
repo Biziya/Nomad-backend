@@ -6,17 +6,32 @@ using Npgsql;
 namespace Nomad.Tests;
 
 /// <summary>
-/// The throwaway nomad_test database, from user secrets
-/// (ConnectionStrings:NomadTest) or the env var
-/// ConnectionStrings__NomadTest. Tests needing it skip when it is unset.
+/// The throwaway nomad_test database: ConnectionStrings:NomadTest from the
+/// git-ignored src/Nomad.Api/appsettings.Local.json, or the env var
+/// ConnectionStrings__NomadTest. Tests needing it skip while it is unset
+/// or still holds the &lt;password&gt; placeholder.
 /// </summary>
 public static class TestDatabase
 {
-    public static readonly string? ConnectionString = new ConfigurationBuilder()
-        .AddUserSecrets(typeof(TestDatabase).Assembly, optional: true)
-        .AddEnvironmentVariables()
-        .Build()
-        .GetConnectionString("NomadTest");
+    public static readonly string? ConnectionString = Load();
+
+    private static string? Load()
+    {
+        var value = new ConfigurationBuilder()
+            .AddJsonFile(LocalSettings(), optional: true)
+            .AddEnvironmentVariables()
+            .Build()
+            .GetConnectionString("NomadTest");
+        return value is null || value.Contains("<password>") ? null : value;
+    }
+
+    private static string LocalSettings()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "Nomad.slnx")))
+            folder = folder.Parent;
+        return Path.Combine(folder?.FullName ?? ".", "src", "Nomad.Api", "appsettings.Local.json");
+    }
 
     /// <summary>Empties nomad_test. Refuses any database not named *_test.</summary>
     public static async Task<Database> ResetAsync()
@@ -38,7 +53,7 @@ public sealed class DatabaseFactAttribute : FactAttribute
     public DatabaseFactAttribute()
     {
         if (string.IsNullOrWhiteSpace(TestDatabase.ConnectionString))
-            Skip = "Set ConnectionStrings:NomadTest (see README) to run database tests.";
+            Skip = "Set ConnectionStrings:NomadTest in src/Nomad.Api/appsettings.Local.json to run database tests.";
     }
 }
 
