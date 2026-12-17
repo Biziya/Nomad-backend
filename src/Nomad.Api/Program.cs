@@ -1,9 +1,13 @@
+using Nomad.Api;
 using Nomad.Api.Endpoints;
 
 var builder = WebApplication.CreateBuilder(args);
-var app = builder.Build();
+builder.AddNomadDatabase();
 
-app.MapGet("/api/health", () => Results.NoContent());
+var app = builder.Build();
+await app.MigrateNomadDatabaseAsync();
+
+app.MapHealthEndpoints();
 app.MapAccountEndpoints();
 
 app.Run();
